@@ -1,0 +1,88 @@
+name: Assemble release assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        type: string
+      asset:
+        description: Final asset filename
+        required: true
+        type: string
+      parts_prefix:
+        description: Prefix of the uploaded part assets
+        required: true
+        type: string
+      sha256:
+        description: Expected SHA-256 of the assembled asset
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PREFIX: ${{ inputs.parts_prefix }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "${PREFIX}*" --dir parts
+          ls -lh parts
+
+      - name: Assemble and verify
+        env:
+          ASSET: ${{ inputs.asset }}
+          PREFIX: ${{ inputs.parts_prefix }}
+          EXPECTED: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(parts/"${PREFIX}"*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No matching parts found" >&2
+            exit 1
+          fi
+          printf '%s\n' "${files[@]}"
+          cat "${files[@]}" > "${ASSET}"
+          actual=$(sha256sum "${ASSET}" | awk '{print $1}')
+          expected=$(printf '%s' "$EXPECTED" | tr '[:upper:]' '[:lower:]')
+          echo "expected=$expected actual=$actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "SHA-256 mismatch" >&2
+            exit 1
+          fi
+          ls -lh "${ASSET}"
+
+      - name: Upload assembled asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Remove part assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PREFIX: ${{ inputs.parts_prefix }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/$TAG/assets" --jq '.[] | "\(.id)\t\(.name)"' | while IFS=$'\t' read -r id name; do
+            case "$name" in
+              "$PREFIX"*)
+                echo "Deleting part $name (id=$id)"
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+                ;;
+            esac
+          done
