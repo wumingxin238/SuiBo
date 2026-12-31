@@ -1,0 +1,4 @@
+node_modules/
+release/
+tests/e2e-failure-*.png
+*.log

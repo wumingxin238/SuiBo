@@ -1,0 +1,78 @@
+{
+  "name": "suibo-player",
+  "productName": "随播",
+  "version": "1.4.1",
+  "description": "随播 - 自动连播本地文件夹中视频和音乐的 Windows 桌面播放器",
+  "main": "src/main/main.cjs",
+  "author": "wmx",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/unit/playlist-engine.test.cjs tests/unit/scanner.test.cjs tests/unit/library-tools.test.cjs tests/unit/v14-features.test.cjs tests/unit/open-with-registration.test.cjs",
+    "test:e2e": "node tests/e2e.cjs && node tests/e2e-v11.cjs && node tests/e2e-v13.cjs && node tests/e2e-v131.cjs && node tests/e2e-v132.cjs && node tests/e2e-v14.cjs",
+    "test:e2e:v11": "node tests/e2e-v11.cjs",
+    "test:packaged": "node tests/packaged-smoke.cjs",
+    "fixtures": "node scripts/make-fixtures.cjs",
+    "dist": "electron-builder --win --x64",
+    "dist:dir": "electron-builder --win dir --x64",
+    "dist:portable": "electron-builder --win portable --x64",
+    "test:e2e:v13": "node tests/e2e-v13.cjs",
+    "test:e2e:v131": "node tests/e2e-v131.cjs",
+    "test:e2e:v132": "node tests/e2e-v132.cjs",
+    "test:e2e:v14": "node tests/e2e-v14.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.wmx.suibo",
+    "productName": "随播",
+    "copyright": "Copyright © 2026 wmx",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "asar": true,
+    "artifactName": "SuiBo-Quick-${version}.${ext}",
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "SuiBo-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "随播",
+      "uninstallDisplayName": "随播",
+      "include": "build/installer.nsh"
+    },
+    "portable": {
+      "artifactName": "SuiBo-Portable-${version}.exe"
+    }
+  }
+}
